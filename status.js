@@ -35,9 +35,9 @@ window.VT_SHOP_STATUS = (async function () {
 })();
 
 /* Gift season, date driven. Dates are US Mountain time, the shop's own clock.
-   Christmas (Nov 1 to Dec 25): the announce bar says order by Dec 3, and from
-   Dec 4 that the piece arrives after Christmas.
-   Valentine's Day (Dec 26 to Feb 14): the bar says order by Jan 21 and links to
+   Christmas (Nov 1 to Dec 3): the announce bar says order by Dec 3.
+   Valentine's Day (Dec 4 to Feb 14; from Dec 4 a Christmas order no longer
+   arrives in time, so the pages pitch the next season that still can): the bar says order by Jan 21 and links to
    the Valentine's gift guide, and from Jan 22 that the piece arrives after
    Valentine's Day. Feb 15 to Oct 31 the bar item hides.
    Elements marked data-season="christmas" or data-season="valentines" show only
@@ -49,8 +49,8 @@ window.VT_SHOP_STATUS = (async function () {
   const forced = new URLSearchParams(location.search).get("vt_date");
   if (forced && /^\d{4}-\d{2}-\d{2}$/.test(forced)) today = forced;
   const md = today.slice(5);
-  const valentines = md >= "12-26" || md <= "02-14";
-  const christmas = md >= "11-01" && md < "12-26";
+  const valentines = md >= "12-04" || md <= "02-14";
+  const christmas = md >= "11-01" && md < "12-04";
 
   document.documentElement.dataset.season = valentines ? "valentines" : "christmas";
   document.querySelectorAll("[data-season]").forEach((el) => {
@@ -69,7 +69,7 @@ window.VT_SHOP_STATUS = (async function () {
   items.forEach((el) => {
     const t = el.querySelector("[data-gift-cutoff-text]");
     if (christmas) {
-      if (md >= "12-04" && t) t.textContent = "Ordered now, it arrives after Christmas";
+      /* the Dec 3 cutoff line already in the markup stands */
     } else if (valentines) {
       el.setAttribute("href", "/valentines-gifts.html#order-by");
       if (t) t.textContent = md >= "01-22" && md <= "02-14" ? "Ordered now, it arrives after Valentine's Day" : "Order by Jan 21 for Valentine's Day";
