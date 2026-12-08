@@ -163,6 +163,7 @@ function sitemap() {
     [`${SITE}/vision.html`, "monthly", "0.6"],
     [`${SITE}/gifts.html`, "weekly", "0.7"],
     [`${SITE}/valentines-gifts.html`, "weekly", "0.7"],
+    [`${SITE}/goth-swimwear/`, "weekly", "0.8"],
     [`${SITE}/help.html`, "monthly", "0.5"],
     [`${SITE}/privacy.html`, "yearly", "0.3"],
   ];
