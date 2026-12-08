@@ -183,4 +183,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(join(ROOT, "feed.xml"), feed());
   writeFileSync(join(ROOT, "sitemap.xml"), sitemap());
   console.log(`feed.xml (${products.filter(ready).reduce((n, p) => n + p.variants.length, 0)} items), sitemap.xml`);
+  const { buildGiftPrices } = await import("./gift-prices.mjs");
+  const gifts = buildGiftPrices();
+  console.log(gifts.length ? `gift prices: ${gifts.join(", ")}` : "gift prices up to date");
 }
