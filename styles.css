@@ -2532,3 +2532,7 @@ html[data-shop="live"] [data-when="soon"] {
   color: var(--bone);
   text-decoration: underline;
 }
+
+.vday-strip{background:#1a0d12;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);padding:.9rem 1.25rem;text-align:center}
+.vday-strip p{margin:0;font-size:.95rem;line-height:1.5}
+.vday-strip a{text-decoration:underline;text-underline-offset:3px}
