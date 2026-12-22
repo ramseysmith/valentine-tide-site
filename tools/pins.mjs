@@ -4,7 +4,7 @@
    graysmith_labs_agent docs/valentine-tide/pinterest-pins.md.
    Needs Playwright with Chromium (present in Claude cloud sessions). On the Mac, point it at a
    Playwright install and the system Chrome:
-     PLAYWRIGHT_PATH=/tmp/pw/node_modules/playwright PW_CHANNEL=chrome node tools/pins.mjs
+     PLAYWRIGHT_PATH=<python playwright>/driver/package PW_CHANNEL=chrome node tools/pins.mjs
      node tools/pins.mjs */
 
 import { readFileSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
@@ -54,8 +54,8 @@ const style = `
   .arch img.frame { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pair { display: flex; justify-content: center; gap: 36px; margin-top: 90px; }
   .wm { width: 380px; margin-top: 44px; }
-  h1 { font-family: Pirata; font-weight: 400; font-size: 104px; line-height: .95; margin-top: 18px; padding: 0 60px; }
-  .sub { margin-top: 18px; font-size: 34px; color: rgba(245,240,232,.76); font-stretch: 85%; padding: 0 80px; }
+  h1 { font-family: Pirata; font-weight: 400; font-size: 104px; line-height: .95; margin-top: 18px; padding: 0 60px; text-wrap: balance; }
+  .sub { margin-top: 18px; font-size: 34px; color: rgba(245,240,232,.76); font-stretch: 85%; padding: 0 80px; text-wrap: balance; }
   .tag { margin-top: 30px; display: inline-block; padding: 12px 24px; background: #8b0000; font-size: 34px; font-weight: 700; font-stretch: 85%; }
   .url { position: absolute; left: 0; right: 0; bottom: 46px; font-size: 28px; letter-spacing: .14em; color: rgba(245,240,232,.62); font-stretch: 85%; }
 `;
@@ -147,7 +147,7 @@ const pins = [
   ],
   [
     "vday-guide",
-    page(`<div class="pair">${arch("assets/lifestyle/heartbreak-crop-rocks.jpg", 420, 567)}${arch("assets/lifestyle/wordmark-tee-rocks.jpg", 420, 567)}</div>
+    page(`<div class="pair">${arch("assets/lifestyle/heartbreak-crop-rocks.jpg", 420, 567, "50% 50px")}${arch("assets/lifestyle/wordmark-tee-rocks.jpg", 420, 567, "50% 50px")}</div>
   <img class="wm" src="${file("assets/wordmark.png")}">
   <h1>Goth Valentine's Day gifts</h1>
   <p class="sub">Bleeding hearts, black roses and blood red on black. Printed to order.</p>
@@ -155,7 +155,7 @@ const pins = [
   ],
   [
     "vday-her",
-    page(`${arch("assets/lifestyle/heartbreak-crop-rocks.jpg", 600, 810, "50% 20%")}
+    page(`${arch("assets/lifestyle/heartbreak-crop-rocks.jpg", 600, 810, "50% 60px")}
   <img class="wm" src="${file("assets/wordmark.png")}">
   <h1>A goth Valentine's gift for her</h1>
   <p class="sub">A cracked skull inside a bleeding heart, on a washed black crop tee.</p>
@@ -163,7 +163,7 @@ const pins = [
   ],
   [
     "vday-matching",
-    page(`<div class="pair">${arch("assets/lifestyle/rash-guard-dusk.jpg", 420, 567)}${arch("assets/lifestyle/rash-mens-rocks.jpg", 420, 567)}</div>
+    page(`<div class="pair">${arch("assets/lifestyle/rash-guard-dusk.jpg", 420, 567, "50% 50px")}${arch("assets/lifestyle/rash-mens-rocks.jpg", 420, 567, "50% 50px")}</div>
   <img class="wm" src="${file("assets/wordmark.png")}">
   <h1>Matching goth surf for two</h1>
   <p class="sub">The Night Session rash guard in a women's and a men's cut. Printed to order.</p>
