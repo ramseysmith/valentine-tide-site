@@ -189,7 +189,7 @@ h3 {
     display: none;
   }
 
-  /* On phones the Christmas order by date wins the one slot over shipping. */
+  /* On phones the order by date wins the one slot over shipping. */
   .announce__inner:has([data-gift-cutoff]:not([hidden])) .announce__item:not([data-gift-cutoff]) {
     display: none;
   }
