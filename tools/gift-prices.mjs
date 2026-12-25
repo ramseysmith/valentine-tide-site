@@ -30,6 +30,12 @@ function label(p, all) {
   return cut ? `${p.name}, ${cut}` : p.name;
 }
 
+/* " ($41 in 2XL, $43 in 3XL)" for the sizes that carry a surcharge. */
+function larger(p) {
+  const up = (p.variants || []).filter((v) => v.surchargeCents).map((v) => `${money(p.priceCents + v.surchargeCents)} in ${v.size}`);
+  return up.length ? ` (${up.join(", ")})` : "";
+}
+
 export function block(catalog) {
   const products = catalog.products.filter((p) => p.active && !p.comingSoon);
   let floor = 0;
@@ -40,7 +46,7 @@ export function block(catalog) {
     floor = t.max;
     if (!items.length) return "";
     const lis = items
-      .map((p) => `              <li><a href="/shop/${slugOf(p)}/">${esc(label(p, products))}</a>, ${money(p.priceCents)}</li>`)
+      .map((p) => `              <li><a href="/shop/${slugOf(p)}/">${esc(label(p, products))}</a>, ${money(p.priceCents)}${larger(p)}</li>`)
       .join("\n");
     return `          <div class="help__card" id="${t.id}">
             <h3>${t.label}</h3>
