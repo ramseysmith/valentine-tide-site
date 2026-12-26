@@ -3,6 +3,7 @@
      shop/<slug>/index.html   one page per active product, with its own title,
                               description, link preview card and product data,
                               so X, iMessage and Google see the real piece
+     shop/index.html          every piece on one page, plain links
      feed.xml                 Google Merchant Center product feed (free listings)
      sitemap.xml              every page, product pages included
    Run after any change to catalog.json:   node tools/build-shop.mjs
@@ -78,7 +79,8 @@ function productPage(p) {
   <meta name="twitter:title" content="${esc(title)}" />
   <meta name="twitter:description" content="${esc(desc)}" />
   <meta name="twitter:image" content="${ogImage(p)}" />
-  <script type="application/ld+json">${JSON.stringify(ld)}</script>`;
+  <script type="application/ld+json">${JSON.stringify(ld)}</script>
+  <script type="application/ld+json">${JSON.stringify(breadcrumbs(p))}</script>`;
 
   // What crawlers and no JS visitors see; shop.js replaces it with the full page.
   const fallback = `
@@ -101,6 +103,107 @@ function productPage(p) {
     .replace('href="#content"', `href="/shop/${slug}/#content"`)
     .replace("<!DOCTYPE html>", `<!DOCTYPE html>\n<!-- Built by tools/build-shop.mjs from catalog.json and product.html. Edit those, then rebuild. -->`);
   return html;
+}
+
+/* shop/index.html: every piece on one plain page, so crawlers and visitors without
+   scripts can reach each product (the home page grid is drawn by shop.js). */
+const CATS = [
+  { key: "swim", id: "swim", heading: "Gothic rash guards and swimwear", more: `See the <a href="/goth-swimwear/">goth swimwear range</a> for fabric and fit, or read <a href="/guides/goth-swimwear/">what to look for in goth swimwear</a>.` },
+  { key: "tees", id: "tees", heading: "Heavyweight black tees", more: `Buying for someone else? See <a href="/gifts.html">gifts by price</a> or the <a href="/valentines-gifts.html">Valentine's gift guide</a>.` },
+];
+const cutOf = (p) => (p.subtitle.match(/(women's|men's)/i) || [""])[0].toLowerCase();
+const fullName = (p) => (cutOf(p) ? `${p.name}, ${cutOf(p)}` : p.name);
+const sizeRange = (p) => `${p.variants[0].size} to ${p.variants[p.variants.length - 1].size}`;
+const priceLine = (p) => {
+  const up = p.variants.filter((v) => v.surchargeCents).map((v) => `${money(p.priceCents + v.surchargeCents)} in ${v.size}`);
+  return `${money(p.priceCents)}${up.length ? ` (${up.join(", ")})` : ""}`;
+};
+
+function shopIndex() {
+  const url = `${SITE}/shop/`;
+  const low = money(Math.min(...products.map((p) => p.priceCents)));
+  const title = "Goth Surf Clothing: Rash Guards, Swimwear and Tees | Valentine Tide";
+  const desc = `Goth surf clothing printed to order: gothic rash guards in men's and women's cuts, a black rose one piece and heavyweight black tees, from ${low}. US shipping.`;
+  const image = `${SITE}/assets/og/guide-goth-swimwear.jpg`;
+  const list = CATS.flatMap((c) => products.filter((p) => categoryOf(p) === c.key));
+  const ld = [
+    { "@context": "https://schema.org", "@type": "CollectionPage", name: "Goth surf clothing", url, description: desc,
+      mainEntity: { "@type": "ItemList", itemListElement: list.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: fullName(p), url: `${SITE}/shop/${slugOf(p)}/` })) } },
+    breadcrumbs(),
+  ];
+  const head = `
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}" />
+  <meta name="theme-color" content="#161616" />
+  <link rel="canonical" href="${url}" />
+
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="icon" href="assets/favicon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Valentine Tide" />
+  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:description" content="${esc(desc)}" />
+  <meta property="og:url" content="${url}" />
+  <meta property="og:image" content="${image}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@valentinetide" />
+  <meta name="twitter:title" content="${esc(title)}" />
+  <meta name="twitter:description" content="${esc(desc)}" />
+  <meta name="twitter:image" content="${image}" />
+${ld.map((x) => `  <script type="application/ld+json">${JSON.stringify(x)}</script>`).join("\n")}`;
+
+  const cardOf = (p) => `
+          <div class="help__card">
+            <a href="/shop/${slugOf(p)}/"><img src="${esc(p.image)}" alt="${esc(`${fullName(p)}, black`)}" width="800" height="800" loading="lazy" style="display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;margin-bottom:1rem" /></a>
+            <h3><a href="/shop/${slugOf(p)}/">${esc(fullName(p))}</a></h3>
+            <p class="help__meta">${money(p.priceCents)}, sizes ${sizeRange(p)}</p>
+            <p>${esc(p.description)}</p>
+          </div>`;
+  const section = (c) => `
+      <section class="help__section" id="${c.id}" aria-labelledby="${c.id}-heading">
+        <h2 class="help__heading" id="${c.id}-heading">${c.heading}</h2>
+        <div class="help__cards">${products.filter((p) => categoryOf(p) === c.key).map(cardOf).join("")}
+        </div>
+        <p>${c.more}</p>
+      </section>`;
+  const main = `<main id="content">
+    <header class="page-hero page-hero--short">
+      <div class="page-hero__inner">
+        <p class="eyebrow">Shop</p>
+        <h1 class="page-hero__title">Goth Surf Clothing</h1>
+        <p class="page-hero__lede">Every Valentine Tide piece in one place: gothic rash guards, a black rose one piece and heavyweight black tees. Printed to order, from ${low}.</p>
+      </div>
+    </header>
+
+    <div class="help">${CATS.map(section).join("\n")}
+
+      <section class="help__section" id="compare" aria-labelledby="compare-heading">
+        <h2 class="help__heading" id="compare-heading">Prices, sizes and fabric</h2>
+        <dl class="help__facts">
+${list.map((p) => `          <div style="grid-template-columns:6.75rem 1fr"><dt>${esc(fullName(p))}</dt><dd>${priceLine(p)}. Sizes ${sizeRange(p)}. ${esc((p.details || []).slice(0, 1).join(""))}.</dd></div>`).join("\n")}
+          <div style="grid-template-columns:6.75rem 1fr"><dt>Shipping</dt><dd>${money(catalog.shipping.flatRateCents)} flat, free on orders over ${money(catalog.shipping.freeOverCents)}, US only for now. Printed to order, leaves within 5 to 10 business days.</dd></div>
+        </dl>
+        <p>Not sure of your size? Every product page has a size chart, and <a href="help.html#sizing">sizing help</a> covers the rest.</p>
+      </section>
+    </div>
+  </main>`;
+
+  return template
+    .replace("<head>", '<head>\n  <base href="/" />')
+    .replace(/\s*<!-- Title, description[\s\S]*?<meta name="twitter:site" content="@valentinetide" \/>/, () => head)
+    .replace(/<main id="content">[\s\S]*?<\/main>/, () => main)
+    .replace(/\s*<!-- Mobile buy bar[\s\S]*?<button class="btn buybar__btn"[\s\S]*?<\/div>/, "")
+    .replace('<body class="pdp-page">', "<body>")
+    .replace('href="#content"', 'href="/shop/#content"')
+    .replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Built by tools/build-shop.mjs from catalog.json and product.html. Edit those, then rebuild. -->");
+}
+
+function breadcrumbs(p) {
+  const trail = [["Valentine Tide", `${SITE}/`], ["Shop", `${SITE}/shop/`]];
+  if (p) trail.push([fullName(p), `${SITE}/shop/${slugOf(p)}/`]);
+  return { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: trail.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
 }
 
 function feed() {
@@ -159,6 +262,7 @@ ${gallery
 function sitemap() {
   const urls = [
     [`${SITE}/`, "weekly", "1.0"],
+    [`${SITE}/shop/`, "weekly", "0.9"],
     ...products.map((p) => [`${SITE}/shop/${slugOf(p)}/`, "weekly", "0.9"]),
     [`${SITE}/vision.html`, "monthly", "0.6"],
     [`${SITE}/gifts.html`, "weekly", "0.7"],
@@ -182,6 +286,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(join(dir, "index.html"), productPage(p));
     console.log(`shop/${slugOf(p)}/`);
   }
+  writeFileSync(join(ROOT, "shop", "index.html"), shopIndex());
+  console.log("shop/");
   writeFileSync(join(ROOT, "feed.xml"), feed());
   writeFileSync(join(ROOT, "sitemap.xml"), sitemap());
   console.log(`feed.xml (${products.filter(ready).reduce((n, p) => n + p.variants.length, 0)} items), sitemap.xml`);

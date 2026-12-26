@@ -250,7 +250,7 @@
     if (!root.dataset.sku) setMeta(p);
     root.innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/#shop">Shop</a><span aria-hidden="true">/</span>
+        <a href="/shop/">Shop</a><span aria-hidden="true">/</span>
         <a href="/#shop-${cat}">${cat === "swim" ? "Swim" : "Tees"}</a><span aria-hidden="true">/</span>
         <span aria-current="page">${esc(p.name)}</span>
       </nav>
