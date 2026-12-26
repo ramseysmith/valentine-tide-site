@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /* Renders a 1200x630 link preview card per product into assets/og/<slug>.jpg:
    the product photo inside the thorn arch, name, cut and price.
-   Needs Playwright with Chromium (present in Claude cloud sessions):
-     node tools/og-cards.mjs && node tools/build-shop.mjs */
+   "guides" draws only the gift and swimwear guide cards, assets/og/guide-<name>.jpg.
+   Needs Playwright with Chromium (present in Claude cloud sessions; on the Mac set
+   PLAYWRIGHT_PATH to the driver/package folder of the Python Playwright):
+     node tools/og-cards.mjs && node tools/build-shop.mjs
+     node tools/og-cards.mjs guides */
 
 import { readFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
@@ -13,7 +16,7 @@ import { createRequire } from "node:module";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 let chromium;
-for (const p of ["playwright", "/opt/npm-tools/node_modules/playwright"]) {
+for (const p of [process.env.PLAYWRIGHT_PATH || "playwright", "/opt/npm-tools/node_modules/playwright"]) {
   try {
     ({ chromium } = require(p));
     break;
@@ -76,18 +79,46 @@ const card = (p) => {
   </div></body></html>`;
 };
 
+// Guide pages: one real shoreline photo and a title big enough to read at 300 px wide.
+// No prices or dates, because link previews are cached long after they change.
+const GUIDES = [
+  { name: "valentines-gifts", title: "Goth<br>Valentine's<br>Gifts", sub: "For the one who surfs at night", photo: "heartbreak-crop-rocks.jpg", pos: "50% 18%" },
+  { name: "gifts", title: "Goth<br>Surf<br>Gifts", sub: "For the ones who surf at night", photo: "wordmark-tee-rocks.jpg", pos: "50% 18%" },
+  { name: "goth-swimwear", title: "Goth<br>Swimwear", sub: "Made for real water", photo: "one-piece-rocks.jpg", pos: "50% 22%" },
+  { name: "goth-swimwear-guide", title: "Goth<br>Swimwear<br>Guide", sub: "What to look for and where to buy", photo: "rash-guard-dusk.jpg", pos: "50% 25%" },
+];
+
+const guideCard = (g) => `<!doctype html><html><head><style>
+  @font-face { font-family: Pirata; src: url(${file("assets/fonts/pirata-one.woff2")}); }
+  @font-face { font-family: Archivo; src: url(${file("assets/fonts/archivo-var.woff2")}); font-weight: 100 900; font-stretch: 62% 125%; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #161616; color: #f5f0e8; font-family: Archivo; }
+  .photo { position: absolute; right: 0; top: 0; width: 620px; height: 630px; object-fit: cover; object-position: ${g.pos}; }
+  .fade { position: absolute; left: 579px; top: 0; width: 240px; height: 630px; background: linear-gradient(90deg, #161616 4%, transparent); }
+  .copy { position: absolute; left: 68px; top: 0; height: 630px; display: flex; flex-direction: column; justify-content: center; }
+  .wm { width: 300px; }
+  h1 { font-family: Pirata; font-weight: 400; font-size: 132px; line-height: .9; margin-top: 40px; }
+  .sub { margin-top: 30px; font-size: 32px; font-stretch: 85%; color: rgba(245,240,232,.8); }
+  </style></head><body>
+  <img class="photo" src="${file(`assets/lifestyle/${g.photo}`)}"><div class="fade"></div>
+  <div class="copy"><img class="wm" src="${file("assets/wordmark.png")}"><h1>${g.title}</h1><p class="sub">${g.sub}</p></div>
+  </body></html>`;
+
 mkdirSync(join(ROOT, "assets/og"), { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-for (const p of catalog.products.filter((x) => x.active)) {
-  const tmp = join(ROOT, "assets/og", `.${slugOf(p)}.html`);
-  (await import("node:fs")).writeFileSync(tmp, card(p));
-  await page.goto(file(`assets/og/.${slugOf(p)}.html`));
+const jobs = GUIDES.map((g) => [`guide-${g.name}`, () => guideCard(g)]);
+if (!process.argv.includes("guides"))
+  jobs.push(...catalog.products.filter((x) => x.active).map((p) => [slugOf(p), () => card(p)]));
+for (const [name, html] of jobs) {
+  const tmp = join(ROOT, "assets/og", `.${name}.html`);
+  (await import("node:fs")).writeFileSync(tmp, html());
+  await page.goto(file(`assets/og/.${name}.html`), { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(ROOT, "assets/og", `${slugOf(p)}.jpg`), type: "jpeg", quality: 86 });
+  await page.screenshot({ path: join(ROOT, "assets/og", `${name}.jpg`), type: "jpeg", quality: 86 });
   (await import("node:fs")).unlinkSync(tmp);
-  console.log(`assets/og/${slugOf(p)}.jpg`);
+  console.log(`assets/og/${name}.jpg`);
 }
 await browser.close();
 server.close();
